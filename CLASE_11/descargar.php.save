@@ -1,0 +1,34 @@
+<?php
+if (!isset($_GET['dominio'])) exit('Falta dominio');
+
+$dominio = basename($_GET['dominio']);
+$folder = __DIR__ . "/$dominio";
+
+if (!is_dir($folder)) exit('No existe la carpeta.');
+
+$zip = __DIR__ . "/$dominio.zip";
+$zipFile = new ZipArchive();
+
+if ($zipFile->open($zip, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== TRUE) {
+    exit("No se pudo crear el archivo ZIP.");
+}
+
+$files = new RecursiveIteratorIterator(
+    new RecursiveDirectoryIterator($folder),
+    RecursiveIteratorIterator::LEAVES_ONLY
+);
+
+foreach ($files as $file) {
+    if (!$file->isDir()) {
+        $filePath = $file->getRealPath();
+        $relativePath = substr($filePath, strlen($folder) + 1);
+        $zipFile->addFile($filePath, $relativePath);
+    }
+}
+
+$zipFile->close();
+
+// 🔽 Fuerza la descarga del ZIP
+header('Content-Type: application/zip');
+header('Content-Disposition: attachment; filename="' . basename($zip) . '"');
+header('Co
